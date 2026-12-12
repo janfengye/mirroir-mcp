@@ -80,8 +80,8 @@ const contact = "jfarcand@async-io.org";
 
     <h3>Invitations</h3>
     <p>
-      An invitation names the email address or the provider user id it was sent to. It expires
-      after 14 days or when it is used.
+      An invitation names the email address or the provider user id it was sent to. It can be
+      used once, within 14 days.
     </p>
 
     <h3>Browser sessions</h3>
@@ -187,7 +187,7 @@ const contact = "jfarcand@async-io.org";
         <tr><td>Account, sign-in identities, email</td><td>Until you remove the identity or delete the account</td></tr>
         <tr><td>Sessions (IP address, user agent)</td><td>Up to 30 days of use, ending after 7 days idle or at sign-out; deleted 30 days after they end</td></tr>
         <tr><td>Sign-in in progress</td><td>10 minutes</td></tr>
-        <tr><td>Invitations</td><td>Expire after 14 days</td></tr>
+        <tr><td>Invitations (email or provider user id)</td><td>Until we remove an unused invitation, or until the account it created is deleted</td></tr>
         <tr><td>Pairing requests (Mac name, IP addresses)</td><td>Deleted one day after they expire, unless a Mac was added through them; then until that Mac's record is removed or the account deleted</td></tr>
         <tr><td>Security log lines</td><td>At most 90 days, fewer when an account's or device's line count is reached</td></tr>
         <tr><td>Usage counts</td><td>At most 400 days</td></tr>
@@ -285,8 +285,7 @@ const contact = "jfarcand@async-io.org";
   <section id="changes">
     <h2>Changes</h2>
     <p>
-      We will post any change on this page with a new effective date. For a significant change,
-      we will tell account holders in advance by email when we have their address.
+      We will post any change on this page with a new effective date.
     </p>
   </section>
 
