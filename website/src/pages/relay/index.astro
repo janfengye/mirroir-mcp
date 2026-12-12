@@ -39,10 +39,10 @@ const inviteSubject = "mirroir relay invitation";
       </p>
       <h3>What it does see</h3>
       <ul class="relay-sees">
-        <li>Your Mac's hostname, a random label.</li>
+        <li>Your Mac's hostname, a random label, and the name your Mac gives when you pair it.</li>
         <li>The IP address of each client that connects.</li>
         <li>When each connection happens, how long it lasts, and how many bytes it carries.</li>
-        <li>Your account: how you signed in, your Macs, and when each one is connected.</li>
+        <li>Your account: your email, how you signed in, your Macs, and when each one is connected.</li>
       </ul>
       <p>
         One limit: the relay's operator controls its DNS. It could get a certificate for your
@@ -77,27 +77,29 @@ const inviteSubject = "mirroir relay invitation";
         <path class="d-dial-head" d="M553 172 L560 162 L567 172" />
         <text class="d-note" x="454" y="214" text-anchor="middle">your Mac dials out</text>
       </svg>
-      <svg class="relay-diagram-tall" viewBox="0 0 340 520" role="img" aria-labelledby="relay-diagram-title-tall">
+      <svg class="relay-diagram-tall" viewBox="0 0 320 504" role="img" aria-labelledby="relay-diagram-title-tall">
         <title id="relay-diagram-title-tall">Your agent connects through the relay to your Mac, which drives your iPhone. TLS runs from your agent to your Mac; the relay in between forwards encrypted bytes. Your Mac dials out to the relay.</title>
-        <rect class="d-node" x="40" y="12" width="210" height="72" rx="10" />
-        <text class="d-name" x="145" y="44" text-anchor="middle">Your agent</text>
-        <text class="d-note" x="145" y="66" text-anchor="middle">any MCP client</text>
-        <path class="d-link" d="M145 84 V148" />
-        <rect class="d-node d-relay" x="40" y="148" width="210" height="72" rx="10" />
-        <text class="d-name" x="145" y="180" text-anchor="middle">Relay</text>
-        <text class="d-note" x="145" y="202" text-anchor="middle">can't read it</text>
-        <path class="d-link" d="M145 220 V284" />
-        <text class="d-note" x="158" y="258">your Mac dials out</text>
-        <rect class="d-node d-home" x="40" y="284" width="210" height="72" rx="10" />
-        <text class="d-name" x="145" y="316" text-anchor="middle">Your Mac</text>
-        <text class="d-note" x="145" y="338" text-anchor="middle">TLS ends here</text>
-        <path class="d-link" d="M145 356 V420" />
-        <text class="d-note" x="158" y="394">iPhone Mirroring</text>
-        <rect class="d-node" x="40" y="420" width="210" height="72" rx="10" />
-        <text class="d-name" x="145" y="452" text-anchor="middle">iPhone</text>
-        <text class="d-note" x="145" y="474" text-anchor="middle">nothing installed</text>
-        <path class="d-tls" d="M268 24 H290 V344 H268" />
-        <text class="d-tls-label" x="306" y="184" text-anchor="middle" transform="rotate(90 306 184)">TLS, agent to Mac</text>
+        <rect class="d-node" x="12" y="12" width="200" height="72" rx="10" />
+        <text class="d-name" x="112" y="44" text-anchor="middle">Your agent</text>
+        <text class="d-note" x="112" y="66" text-anchor="middle">any MCP client</text>
+        <path class="d-link" d="M112 84 V148" />
+        <rect class="d-node d-relay" x="12" y="148" width="200" height="72" rx="10" />
+        <text class="d-name" x="112" y="180" text-anchor="middle">Relay</text>
+        <text class="d-note" x="112" y="202" text-anchor="middle">can't read it</text>
+        <path class="d-link" d="M112 220 V284" />
+        <text class="d-note" x="124" y="258">your Mac dials out</text>
+        <rect class="d-node d-home" x="12" y="284" width="200" height="72" rx="10" />
+        <text class="d-name" x="112" y="316" text-anchor="middle">Your Mac</text>
+        <text class="d-note" x="112" y="338" text-anchor="middle">TLS ends here</text>
+        <path class="d-link" d="M112 356 V420" />
+        <text class="d-note" x="124" y="394">iPhone Mirroring</text>
+        <rect class="d-node" x="12" y="420" width="200" height="72" rx="10" />
+        <text class="d-name" x="112" y="452" text-anchor="middle">iPhone</text>
+        <text class="d-note" x="112" y="474" text-anchor="middle">nothing installed</text>
+        <path class="d-tls" d="M222 24 H240 V344 H222" />
+        <text class="d-tls-label" x="250" y="170">TLS,</text>
+        <text class="d-tls-label" x="250" y="188">agent</text>
+        <text class="d-tls-label" x="250" y="206">to Mac</text>
       </svg>
     </figure>
 
@@ -105,15 +107,18 @@ const inviteSubject = "mirroir relay invitation";
       <h2 id="setup-title">Set it up</h2>
       <ol class="relay-steps">
         <li>
-          <strong>Sign in.</strong> With your invitation, sign in to the relay with GitHub or Google.
-        </li>
-        <li>
           <strong>Pair your Mac.</strong> Run <code>mirroir-mcp relay enroll --relay &lt;relay URL&gt;</code>.
-          It shows a code; type it on the relay's page. Your Mac also needs its own certificate for the
-          hostname it gets.
+          Open the address it shows, sign in with GitHub or Google, and type its code. It prints
+          your Mac's hostname.
         </li>
         <li>
-          <strong>Add the connector.</strong> Give your agent <code>https://&lt;your hostname&gt;/mcp</code>.
+          <strong>Add a certificate.</strong> Your Mac needs its own certificate for that hostname.
+          The relay can't issue it.
+        </li>
+        <li>
+          <strong>Add the connector.</strong> Run
+          <code>mirroir-mcp serve --relay --public-url https://&lt;your hostname&gt;</code>, then give
+          your agent <code>https://&lt;your hostname&gt;/mcp</code>.
         </li>
         <li>
           <strong>Approve the agent on your Mac.</strong> Run <code>mirroir-mcp auth approve</code>

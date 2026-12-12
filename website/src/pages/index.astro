@@ -215,7 +215,7 @@ const mcpbUrl = "https://github.com/jfarcand/mirroir-mcp/releases/latest/downloa
       </div>
       <div class="example-card">
         <h3 class="example-prompt">Games</h3>
-        <p class="example-steps">Turn-based and tap games, frame by frame. It beat Chess.com's strongest bot.</p>
+        <p class="example-steps">Turn-based and tap games, frame by frame. With Stockfish picking, it beat Chess.com's strongest bot.</p>
         <p class="example-steps"><a href="https://github.com/jfarcand/mirroir-mcp/blob/main/docs/games.md" rel="noopener noreferrer">Details on GitHub</a></p>
       </div>
       <div class="example-card">
@@ -330,7 +330,7 @@ const mcpbUrl = "https://github.com/jfarcand/mirroir-mcp/releases/latest/downloa
       The mirroir relay lets claude.ai or another computer reach your phone, with no port to open.
       It can't read your traffic: TLS ends on your Mac. Free, invite-only beta.
     </p>
-    <p><a href={`${import.meta.env.BASE_URL}relay/`}>How the relay works</a></p>
+    <p><a href={`${import.meta.env.BASE_URL}relay/`}>How the relay works, and its one limit</a></p>
   </section>
 
   <!-- Carousel initialization -->
@@ -381,6 +381,8 @@ const mcpbUrl = "https://github.com/jfarcand/mirroir-mcp/releases/latest/downloa
         nextBtn.disabled = currentIndex === slides.length - 1;
         dotsContainer.querySelectorAll(".carousel-dot").forEach((dot, i) => {
           dot.classList.toggle("active", i === currentIndex);
+          if (i === currentIndex) dot.setAttribute("aria-current", "true");
+          else dot.removeAttribute("aria-current");
         });
       }
 

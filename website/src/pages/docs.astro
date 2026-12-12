@@ -279,6 +279,7 @@ const actionSnippet = `- uses: jfarcand/mirroir-mcp/actions/setup-mirroir-run@ma
     <pre class="snippet"><code>{installAgentSnippet}</code></pre>
     <p>From the other machine, forward the port and point the client at the forward:</p>
     <pre class="snippet"><code>{forwardSnippet}</code></pre>
+    <p>Or use the <a href={`${import.meta.env.BASE_URL}relay/`}>mirroir relay</a>: your Mac dials out, so there is no port to forward.</p>
     <p>
       Whoever holds the token controls the phone, within what <code>permissions.json</code> allows. Read <a href="https://github.com/jfarcand/mirroir-mcp/blob/main/docs/security.md" rel="noopener noreferrer">Security</a> first; options, grants and removal are in <a href="https://github.com/jfarcand/mirroir-mcp/blob/main/docs/cli.md#serve" rel="noopener noreferrer"><code>docs/cli.md</code></a>.
     </p>
