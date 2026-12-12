@@ -75,7 +75,7 @@ body {
 }
 
 .site-nav ul a:hover,
-.site-nav ul a[aria-current="page"] {
+.site-nav ul a[aria-current] {
   color: var(--color-text);
   background: var(--color-code-bg);
   text-decoration: none;
@@ -1217,4 +1217,158 @@ footer p {
   vertical-align: top;
   padding: 0.5rem 0.6rem;
   border-bottom: 1px solid var(--color-border);
+}
+
+/* Relay page: a left-aligned reading column, the diagram, the trust block and the steps. */
+.relay section > p,
+.relay section li {
+  text-align: left;
+  color: var(--color-text);
+}
+
+.relay section > p {
+  max-width: 70ch;
+}
+
+.relay section > h2 {
+  text-align: left;
+}
+
+.relay-diagram {
+  margin: 3rem 0 0;
+}
+
+.relay-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.relay-diagram .relay-diagram-tall {
+  display: none;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+@media (max-width: 640px) {
+  .relay-diagram .relay-diagram-wide {
+    display: none;
+  }
+
+  .relay-diagram .relay-diagram-tall {
+    display: block;
+    max-width: 300px;
+  }
+}
+
+.d-node {
+  fill: var(--color-code-bg);
+  stroke: var(--color-border);
+  stroke-width: 1.5;
+}
+
+.d-home {
+  stroke: var(--color-brand);
+}
+
+.d-relay {
+  stroke-dasharray: 6 5;
+}
+
+.d-name {
+  fill: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.d-note {
+  fill: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.d-link,
+.d-dial {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+}
+
+.d-dial {
+  stroke-dasharray: 4 4;
+}
+
+.d-dial-head {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+}
+
+.d-tls {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 2;
+}
+
+.d-tls-label {
+  fill: var(--color-brand);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.relay-trust {
+  margin-top: 2rem;
+  padding: 2rem;
+  border: 1px solid var(--color-brand);
+  border-radius: 12px;
+  background: var(--color-code-bg);
+}
+
+.relay .relay-trust > h2 {
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 1rem;
+}
+
+.relay .relay-trust-lead {
+  font-size: 1.15rem;
+  max-width: 62ch;
+}
+
+.relay-trust h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.relay-sees {
+  margin: 0 0 1rem 1.25rem;
+}
+
+.relay-sees li {
+  margin-bottom: 0.35rem;
+}
+
+.relay-steps {
+  max-width: 70ch;
+  margin: 1rem 0 1rem 1.5rem;
+}
+
+.relay-steps li {
+  margin-bottom: 0.85rem;
+  padding-left: 0.25rem;
+}
+
+.relay-steps li::marker {
+  color: var(--color-brand);
+  font-weight: 700;
+}
+
+@media (max-width: 500px) {
+  .relay-trust {
+    padding: 1.25rem;
+  }
 }

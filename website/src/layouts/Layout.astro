@@ -10,6 +10,9 @@ const base = import.meta.env.BASE_URL;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
 const docsPath = `${base}docs/`;
 const onDocs = Astro.url.pathname === docsPath;
+const relayPath = `${base}relay/`;
+// The relay's own page is the current page; its privacy and terms pages are inside the same section.
+const relayCurrent = Astro.url.pathname === relayPath ? "page" : Astro.url.pathname.startsWith(relayPath) ? "true" : undefined;
 const imageUrl = new URL("og-image.png", Astro.site).href;
 const imageAlt = "mirroir-mcp: let your agent use your real iPhone";
 const keywords = "iPhone automation, MCP, MCP server, AI agent, real iPhone, iPhone Mirroring, no Developer Mode, mobile testing";
@@ -67,6 +70,7 @@ const softwareApplication = {
         <li><a href={`${base}#install`}>Install</a></li>
         <li><a href={`${base}#skills`}>Skills</a></li>
         <li><a href={docsPath} aria-current={onDocs ? "page" : undefined}>Docs</a></li>
+        <li><a href={relayPath} aria-current={relayCurrent}>Relay</a></li>
         <li><a href="https://github.com/jfarcand/mirroir-mcp" rel="noopener noreferrer">GitHub</a></li>
       </ul>
     </nav>

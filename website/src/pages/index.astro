@@ -1,5 +1,5 @@
 ---
-// ABOUTME: The mirroir.dev landing page: hero, skill browser, demo videos, the three modes, install and safety.
+// ABOUTME: The mirroir.dev landing page: hero, skill browser, demo videos, the three modes, install, the relay and safety.
 // ABOUTME: Reference material (install options, viewer, tools, skills, testing) lives on pages/docs.astro.
 import Layout from "../layouts/Layout.astro";
 import SkillBrowser from "../components/SkillBrowser.astro";
@@ -301,6 +301,16 @@ const mcpbUrl = "https://github.com/jfarcand/mirroir-mcp/releases/latest/downloa
     <p class="alt-install">
       Claude Code plugin, Hermes Agent: <a href={`${docs}#install`}>every install option</a>.
     </p>
+  </section>
+
+  <!-- Relay -->
+  <section id="relay">
+    <h2>Reach it from anywhere</h2>
+    <p>
+      The mirroir relay lets claude.ai or another computer reach your phone, with no port to open.
+      It can't read your traffic: TLS ends on your Mac. Free, invite-only beta.
+    </p>
+    <p><a href={`${import.meta.env.BASE_URL}relay/`}>How the relay works</a></p>
   </section>
 
   <!-- Safety -->
