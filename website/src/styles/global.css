@@ -1189,3 +1189,48 @@ footer p {
     margin: 0 auto;
   }
 }
+
+/* Legal pages (relay privacy policy and terms): running text reads left-aligned. */
+.legal section > p,
+.legal section li {
+  text-align: left;
+  color: var(--color-text);
+}
+
+.legal ul {
+  margin: 0 0 1rem 1.25rem;
+}
+
+.legal li {
+  margin-bottom: 0.4rem;
+}
+
+.legal h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.legal-table th,
+.legal-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.legal-table th {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.legal-meta {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}

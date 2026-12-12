@@ -1,0 +1,164 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import "../../styles/global.css";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+// Build-time data files resolve from the project root (process.cwd() is the website/ dir).
+const serverJson = JSON.parse(readFileSync(resolve(process.cwd(), "../server.json"), "utf-8"));
+const version = serverJson.version;
+
+const base = import.meta.env.BASE_URL;
+const privacyPath = `${base}relay/privacy/`;
+const licenseUrl = "https://github.com/jfarcand/mirroir-mcp/blob/main/LICENSE";
+const contact = "jfarcand@async-io.org";
+---
+
+<Layout
+  title="mirroir relay terms of service"
+  description="The terms for using the mirroir relay invite-only beta at relay.mirroir.dev."
+  softwareVersion={version}
+>
+  <header class="page-header">
+    <h1>mirroir relay terms of service</h1>
+    <p class="subtitle">Effective 2026-12-12</p>
+    <ul class="page-toc">
+      <li><a href="#acceptance">Acceptance</a></li>
+      <li><a href="#beta">The beta</a></li>
+      <li><a href="#accounts">Accounts</a></li>
+      <li><a href="#use">Acceptable use</a></li>
+      <li><a href="#content">Your devices</a></li>
+      <li><a href="#termination">Termination</a></li>
+      <li><a href="#liability">Liability</a></li>
+      <li><a href="#law">Governing law</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </header>
+
+  <main class="legal">
+  <section id="scope">
+    <p>
+      These terms cover the hosted mirroir relay service at <code>relay.mirroir.dev</code> only.
+      The open-source mirroir-mcp software is licensed under the
+      <a href={licenseUrl} rel="noopener noreferrer">Apache License 2.0</a> and governed by that
+      license, not by these terms.
+    </p>
+  </section>
+
+  <section id="acceptance">
+    <h2>Acceptance</h2>
+    <p>
+      The relay is operated by Async-IO (async-io.org) ("we"). By signing in to or using the
+      relay, you agree to these terms and to the <a href={privacyPath}>relay privacy policy</a>.
+      If you do not agree, do not use the relay.
+    </p>
+  </section>
+
+  <section id="beta">
+    <h2>The beta</h2>
+    <ul>
+      <li>The relay gives a Mac running mirroir-mcp a public address, so an agent or browser elsewhere can reach that Mac and the iPhone it mirrors.</li>
+      <li>It is an invite-only beta. You need an invitation to create an account.</li>
+      <li>The beta is free. We will tell you before any charge applies, and nothing will be charged without your agreement.</li>
+      <li>It is a beta: it may be slow, interrupted, changed, limited, or ended at any time. There is no service level and no guarantee of availability.</li>
+      <li>We may set limits, such as the number of Macs per account, connections, and rate limits.</li>
+    </ul>
+  </section>
+
+  <section id="accounts">
+    <h2>Accounts</h2>
+    <ul>
+      <li>You sign in with a GitHub or Google account. Keep those accounts secure: whoever controls them controls your relay account.</li>
+      <li>An account is for one person. Do not share it or sell access to it.</li>
+      <li>You are responsible for what happens through your account and your paired Macs.</li>
+      <li>Pair only Macs you started pairing yourself. Revoke a Mac you no longer control.</li>
+    </ul>
+  </section>
+
+  <section id="use">
+    <h2>Acceptable use</h2>
+    <p>You agree not to:</p>
+    <ul>
+      <li>connect or control any iPhone or Mac that you do not own or are not authorised to control;</li>
+      <li>overload, disrupt, or attack the relay or anyone using it, including denial-of-service attacks or floods of connections;</li>
+      <li>get around limits, invitations, revocations or suspensions, or create accounts to do so;</li>
+      <li>probe, scan, or try to reach another account's data, devices, or traffic;</li>
+      <li>use the relay to break the law, infringe others' rights, send spam or malware, or harass anyone;</li>
+      <li>resell or offer the relay to others as a service without our written agreement.</li>
+    </ul>
+    <p>
+      You must also follow the laws and the third-party terms (for example those of Apple and of
+      the apps on your phone) that apply to how you use your devices.
+    </p>
+  </section>
+
+  <section id="content">
+    <h2>Your content and your devices</h2>
+    <ul>
+      <li>What travels between your agents and your Mac is yours. We claim no rights to it. It is encrypted end to end, and the relay forwards it without being able to read it (see the <a href={privacyPath}>privacy policy</a> for the details and its one limit).</li>
+      <li>You are responsible for your Mac, your iPhone, the mirroir-mcp software you run, and what your agents do on your phone.</li>
+      <li>Access to your phone is decided by mirroir-mcp on your Mac, not by the relay. You are responsible for who you authorise there.</li>
+      <li>You can cut access at any time by revoking the Mac or stopping mirroir-mcp.</li>
+    </ul>
+  </section>
+
+  <section id="termination">
+    <h2>Suspension and termination</h2>
+    <ul>
+      <li>You can stop using the relay and delete your account at any time from your account page.</li>
+      <li>We may suspend or delete an account, or revoke a Mac, if these terms are broken, to protect the relay or its users, or when the law requires it. When we can, we will tell you why.</li>
+      <li>We may end the beta. We will try to give reasonable notice first.</li>
+      <li>A revoked Mac cannot reconnect. To use it again, pair it again; it gets a new address.</li>
+    </ul>
+  </section>
+
+  <section id="disclaimers">
+    <h2>Disclaimers</h2>
+    <p>
+      The relay is provided "as is" and "as available", without warranties of any kind, express
+      or implied, including merchantability, fitness for a particular purpose, and
+      non-infringement, to the extent the law allows.
+    </p>
+  </section>
+
+  <section id="liability">
+    <h2>Limitation of liability</h2>
+    <p>
+      To the extent the law allows, Async-IO is not liable for indirect, incidental, special or
+      consequential damages, or for lost data, profits or business, arising from the relay or
+      from these terms. Since the beta is free, our total liability is limited to 100 Canadian
+      dollars.
+    </p>
+    <p>
+      Nothing in these terms limits a right you have under consumer protection law that cannot
+      be waived, or our liability for gross negligence or intentional fault.
+    </p>
+  </section>
+
+  <section id="law">
+    <h2>Governing law</h2>
+    <p>
+      These terms are governed by the laws of the Province of Québec and the federal laws of
+      Canada that apply there. Disputes go to the courts of Québec, unless the law where you live
+      gives you the right to go to your local courts.
+    </p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes</h2>
+    <p>
+      We may change these terms. We will post the new version on this page with a new effective
+      date, and tell account holders in advance of a significant change by email when we have
+      their address. Using the relay after a change takes effect means you accept it.
+    </p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <p>
+      Async-IO (async-io.org) — <a href={`mailto:${contact}`}>{contact}</a>
+    </p>
+    <p class="legal-meta">Effective 2026-12-12.</p>
+  </section>
+  </main>
+</Layout>
