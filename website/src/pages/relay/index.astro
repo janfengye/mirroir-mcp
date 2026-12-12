@@ -108,16 +108,16 @@ const inviteSubject = "mirroir relay invitation";
           <strong>Sign in.</strong> With your invitation, sign in to the relay with GitHub or Google.
         </li>
         <li>
-          <strong>Pair your Mac.</strong> Run <code>mirroir-mcp relay enroll</code>. It shows a
-          code; type it on the relay's page. Your Mac also needs its own certificate for the
+          <strong>Pair your Mac.</strong> Run <code>mirroir-mcp relay enroll --relay &lt;relay URL&gt;</code>.
+          It shows a code; type it on the relay's page. Your Mac also needs its own certificate for the
           hostname it gets.
         </li>
         <li>
           <strong>Add the connector.</strong> Give your agent <code>https://&lt;your hostname&gt;/mcp</code>.
         </li>
         <li>
-          <strong>Approve the agent on your Mac.</strong> Run <code>mirroir-mcp auth approve</code>.
-          It shows a code for each agent that asks; type it on that agent's sign-in page.
+          <strong>Approve the agent on your Mac.</strong> Run <code>mirroir-mcp auth approve</code>
+          and confirm the agent with its code.
         </li>
       </ol>
       <p><a href={relayGuide} rel="noopener noreferrer">The full setup guide</a></p>

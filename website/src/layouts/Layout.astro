@@ -107,14 +107,15 @@ const softwareApplication = {
         if (copyStatus) copyStatus.textContent = message;
         setTimeout(() => (button.textContent = previous), COPY_FEEDBACK_MS);
       }
-      function selectNear(button: HTMLButtonElement) {
+      function selectNear(button: HTMLButtonElement): boolean {
         const code = button.parentElement?.querySelector("code");
-        if (!code) return;
+        if (!code) return false;
         const range = document.createRange();
         range.selectNodeContents(code);
         const selection = window.getSelection();
         selection?.removeAllRanges();
         selection?.addRange(range);
+        return true;
       }
       document.addEventListener("click", (event) => {
         const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-copy]");
@@ -123,8 +124,11 @@ const softwareApplication = {
           .writeText(button.dataset.copy ?? "")
           .then(() => announce(button, "Copied", "Copied to the clipboard."))
           .catch(() => {
-            selectNear(button);
-            announce(button, "Press ⌘C", "Copy was blocked. The text is selected: press Command C.");
+            if (selectNear(button)) {
+              announce(button, "Press ⌘C", "Copy was blocked. The text is selected: press Command C.");
+            } else {
+              announce(button, "Copy blocked", "Copy was blocked by the browser.");
+            }
           });
       });
     </script>
