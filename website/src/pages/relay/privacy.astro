@@ -21,10 +21,22 @@ const contact = "jfarcand@async-io.org";
 >
   <header class="page-header">
     <h1>mirroir relay privacy policy</h1>
-    <p class="subtitle">Effective 2026-12-12</p>
+    <p class="subtitle">Effective <time datetime="2026-12-12">2026-12-12</time></p>
   </header>
 
-  <main class="legal">
+  <main id="main" class="legal">
+  <nav class="legal-toc" aria-label="On this page">
+    <ul>
+      <li><a href="#collect">What we collect</a></li>
+      <li><a href="#see">What the relay sees</a></li>
+      <li><a href="#cookies">Cookies</a></li>
+      <li><a href="#keep">How long we keep it</a></li>
+      <li><a href="#share">Who we share it with</a></li>
+      <li><a href="#rights">Your rights</a></li>
+      <li><a href="#security">Security</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
   <section id="scope">
     <p>
       This policy covers the hosted relay at <code>relay.mirroir.dev</code>, run by Async-IO
@@ -75,15 +87,19 @@ const contact = "jfarcand@async-io.org";
   <section id="keep">
     <h2>How long we keep it</h2>
     <table class="legal-table">
+      <caption class="visually-hidden">How long the relay keeps each kind of data</caption>
+      <thead>
+        <tr><th scope="col">Data</th><th scope="col">Kept</th></tr>
+      </thead>
       <tbody>
-        <tr><td>Account, identities, email</td><td>Until you remove them or delete the account</td></tr>
-        <tr><td>Sessions</td><td>End after 30 days, or 7 days idle; deleted 30 days later</td></tr>
-        <tr><td>Invitations</td><td>Until we remove an unused one, or the account is deleted</td></tr>
-        <tr><td>Security log</td><td>At most 90 days</td></tr>
-        <tr><td>Application logs</td><td>Kept for a short time</td></tr>
-        <tr><td>Usage counts</td><td>At most 400 days</td></tr>
-        <tr><td>Revoked Macs</td><td>The 20 most recent per account; older ones deleted after a day</td></tr>
-        <tr><td>Backups</td><td>Daily snapshots, kept 5 days</td></tr>
+        <tr><th scope="row">Account, identities, email</th><td>Until you remove them or delete the account</td></tr>
+        <tr><th scope="row">Sessions</th><td>End after 30 days, or 7 days idle; deleted 30 days later</td></tr>
+        <tr><th scope="row">Invitations</th><td>Until we remove an unused one, or the account is deleted</td></tr>
+        <tr><th scope="row">Security log</th><td>At most 90 days</td></tr>
+        <tr><th scope="row">Application logs</th><td>Kept for a short time</td></tr>
+        <tr><th scope="row">Usage counts</th><td>At most 400 days</td></tr>
+        <tr><th scope="row">Revoked Macs</th><td>The 20 most recent per account; older ones deleted after a day</td></tr>
+        <tr><th scope="row">Backups</th><td>Daily snapshots, kept 5 days</td></tr>
       </tbody>
     </table>
     <p>
