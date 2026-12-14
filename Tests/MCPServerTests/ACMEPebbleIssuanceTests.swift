@@ -42,17 +42,11 @@ final class ACMEPebbleIssuanceTests: XCTestCase {
         }
     }
 
-    /// A device name Pebble's resolver answers with loopback by itself (RFC 6761 section 6.3).
-    private static func deviceHostname() -> String {
-        let alphabet = Array("abcdefghijklmnopqrstuvwxyz234567")
-        return String((0..<16).map { _ in alphabet[Int.random(in: 0..<alphabet.count)] }) + ".localhost"
-    }
-
     private func makePath() throws -> Path {
-        let hostname = Self.deviceHostname()
+        let hostname = try PebbleHarness.deviceHostname()
         let key = InMemoryDeviceKey()
         let control = InTestRelayControlSide(enrolled: key, deviceHostname: hostname)
-        // Pebble's resolver answers *.localhost with ::1 first, so the relay's client side listens there.
+        // The device name resolves to ::1 (see scripts/ci/install-pebble.sh), so the relay listens there.
         let clientSide = try InTestRelayClientSide(deviceHostname: hostname, host: "::1")
         let relay = try RelayLoopbackServer { connection in
             clientSide.attach(connection)

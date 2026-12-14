@@ -20,10 +20,14 @@
 # Usage: scripts/ci/install-pebble.sh
 #
 # The end-to-end issuance test (Tests/MCPServerTests/ACMEPebbleIssuanceTests.swift) starts pebble
-# from the directory MIRROIR_PEBBLE_DIR names, and fails, naming this script, when it is not set.
-# On GitHub Actions the variable is written to $GITHUB_ENV, so later steps of the job see it;
-# elsewhere the script prints the export line to run. Only pebble itself is installed: its
-# validator resolves <label>.localhost to loopback by itself, so no mock DNS server is needed.
+# from the directory MIRROIR_PEBBLE_DIR names and orders a certificate for MIRROIR_PEBBLE_HOSTNAME,
+# and fails, naming this script, when either is not set. On GitHub Actions both are written to
+# $GITHUB_ENV, so later steps of the job see them; elsewhere the script prints the export lines.
+#
+# Pebble's validator really dials that name, through the in-test relay listening on ::1. It is a
+# *.localhost name (RFC 6761), which recent macOS resolves to loopback by itself; where it does not
+# (the GitHub runners), the runner's /etc/hosts maps it to ::1. Only pebble itself is installed:
+# no mock DNS server, no -dnsserver, nothing that answers the validation in the device's place.
 #
 # The version and digests are those mirroir-relay pins (scripts/ci/install-pebble.sh there).
 # To move to another release: change VERSION and the digests. GitHub publishes each asset's
@@ -31,6 +35,8 @@
 set -euo pipefail
 
 VERSION="v2.10.3"
+# The device name the issuance test orders a certificate for.
+DEVICE_HOSTNAME="mirroir-device.localhost"
 BASE="https://github.com/letsencrypt/pebble/releases/download/$VERSION"
 
 # sha256 of pebble-<os>-<arch>.tar.gz at $VERSION.
@@ -92,9 +98,31 @@ else
     echo "install-pebble: pebble $VERSION installed in $DEST"
 fi
 
+# Whether the device name resolves to an address here, as Pebble's validator will ask.
+resolves() {
+    if command -v dscacheutil > /dev/null; then
+        dscacheutil -q host -a name "$DEVICE_HOSTNAME" | grep -q address
+    else
+        getent hosts "$DEVICE_HOSTNAME" > /dev/null
+    fi
+}
+if ! resolves; then
+    if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+        # An ephemeral runner: map the name to IPv6 loopback, where the test's relay listens.
+        echo "::1 $DEVICE_HOSTNAME" | sudo tee -a /etc/hosts > /dev/null
+        echo "install-pebble: mapped $DEVICE_HOSTNAME to ::1 in /etc/hosts"
+    else
+        echo "install-pebble: $DEVICE_HOSTNAME does not resolve here; add '::1 $DEVICE_HOSTNAME' to /etc/hosts" >&2
+    fi
+fi
+
 if [ -n "${GITHUB_ENV:-}" ]; then
-    echo "MIRROIR_PEBBLE_DIR=$DEST" >> "$GITHUB_ENV"
-    echo "install-pebble: MIRROIR_PEBBLE_DIR=$DEST written to GITHUB_ENV"
+    {
+        echo "MIRROIR_PEBBLE_DIR=$DEST"
+        echo "MIRROIR_PEBBLE_HOSTNAME=$DEVICE_HOSTNAME"
+    } >> "$GITHUB_ENV"
+    echo "install-pebble: MIRROIR_PEBBLE_DIR=$DEST and MIRROIR_PEBBLE_HOSTNAME=$DEVICE_HOSTNAME written to GITHUB_ENV"
 else
     echo "export MIRROIR_PEBBLE_DIR=$DEST"
+    echo "export MIRROIR_PEBBLE_HOSTNAME=$DEVICE_HOSTNAME"
 fi

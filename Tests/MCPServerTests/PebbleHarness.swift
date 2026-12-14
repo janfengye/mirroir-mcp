@@ -25,6 +25,8 @@ final class PebbleHarness {
 
     /// The variable naming the directory that holds the pinned `pebble` binary (scripts/ci/install-pebble.sh).
     static let directoryVariable = "MIRROIR_PEBBLE_DIR"
+    /// The variable naming the device hostname the install script set up.
+    static let hostnameVariable = "MIRROIR_PEBBLE_HOSTNAME"
 
     enum HarnessError: Error, CustomStringConvertible {
         case binaryMissing(String)
@@ -34,7 +36,7 @@ final class PebbleHarness {
             switch self {
             case .binaryMissing(let detail):
                 return "Pebble is not installed (\(detail)). Run scripts/ci/install-pebble.sh and export "
-                    + "\(PebbleHarness.directoryVariable) as it prints."
+                    + "\(PebbleHarness.directoryVariable) and \(PebbleHarness.hostnameVariable) as it prints."
             case .didNotListen(let log): return "Pebble did not start listening. Its log:\n\(log)"
             }
         }
@@ -93,6 +95,15 @@ final class PebbleHarness {
             process.terminate()
             process.waitUntilExit()
         }
+    }
+
+    /// The device name the issuance test orders a certificate for: a `*.localhost` name the
+    /// install script makes sure resolves to `::1` (RFC 6761 on macOS, the runner's hosts file on CI).
+    static func deviceHostname() throws -> String {
+        guard let name = ProcessInfo.processInfo.environment[hostnameVariable], !name.isEmpty else {
+            throw HarnessError.binaryMissing("\(hostnameVariable) is not set")
+        }
+        return name
     }
 
     /// Pebble's binary, from the directory the install script names.
