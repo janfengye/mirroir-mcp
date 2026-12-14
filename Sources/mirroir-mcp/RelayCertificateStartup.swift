@@ -45,7 +45,7 @@ enum RelayCertificateStartup {
     private static let held = OSAllocatedUnfairLock<[any Sendable]>(initialState: [])
 
     /// Start `manager`. Each time it leaves a servable certificate on disk, the public listener
-    /// is started if it is not yet, and its port is given to the tunnel's routes.
+    /// is started unless it already runs, and its port is given to the tunnel's routes.
     ///
     /// - Parameters:
     ///   - running: The public listener when it is already serving.

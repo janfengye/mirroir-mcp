@@ -23,7 +23,7 @@ import HelperLib
 /// Owns the certificate files of `serve --relay`. Never orders in a loop: every order goes through
 /// `ACMEAttemptPolicy`, whose history is kept on disk, so a restarted serve obeys the same limits.
 final class ACMECertificateManager: @unchecked Sendable {
-    // @unchecked Sendable: `tunnelUp`, `timer` and `stopped` are guarded by `lock`; passes run on `queue`.
+    // @unchecked Sendable: `tunnelUp`, `timer`, `stopped` and `onServable` are guarded by `lock`; passes run on `queue`.
 
     /// The ACME part of a `serve --relay` command line.
     struct Options: Equatable, Sendable {
@@ -65,6 +65,8 @@ final class ACMECertificateManager: @unchecked Sendable {
     private var tunnelUp = false
     private var timer: DispatchSourceTimer?
     private var stopped = false
+    /// Runs after each pass that leaves a servable certificate; set by `start`, which also starts the passes.
+    private var onServable: (@Sendable () -> Void)?
 
     /// - Throws: `ACMEError.storage` when the account key cannot be read or made.
     init(hostname: String, options: Options, certificatePath: String, keyPath: String,
@@ -96,7 +98,7 @@ final class ACMECertificateManager: @unchecked Sendable {
     func tunnelChanged(up: Bool) {
         let cameUp = lock.withLock { () -> Bool in
             defer { tunnelUp = up }
-            return up && !tunnelUp
+            return up && !tunnelUp && onServable != nil
         }
         // An order waiting for the tunnel goes out as soon as it is back.
         if cameUp { schedule(after: 0) }
@@ -116,8 +118,6 @@ final class ACMECertificateManager: @unchecked Sendable {
             timer = nil
         }
     }
-
-    private var onServable: (@Sendable () -> Void)?
 
     private func schedule(after delay: TimeInterval) {
         lock.withLock {

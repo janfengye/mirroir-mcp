@@ -43,12 +43,12 @@ final class InTestRelayClientSide: @unchecked Sendable {
     /// The name every stream's OPEN carries.
     private let deviceHostname: String
 
-    /// - Parameter host: The loopback address clients dial: `::1` for a client that resolves
-    ///   `*.localhost` to IPv6 first, as Pebble's validator does.
-    init(deviceHostname: String = TestRelay.deviceHostname, host: String = LoopbackListener.host) throws {
+    /// - Parameter dualStack: Listen on every local address, `::1` and `127.0.0.1` alike, for a
+    ///   client that resolves `*.localhost` to both, as Pebble's validator does; otherwise `127.0.0.1` only.
+    init(deviceHostname: String = TestRelay.deviceHostname, dualStack: Bool = false) throws {
         self.deviceHostname = deviceHostname
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(host), port: .any)
+        let parameters = dualStack ? NWParameters.tcp : LoopbackListener.parameters(port: 0)
+        // Dual stack binds the wildcard address; only local peers are accepted either way.
         parameters.acceptLocalOnly = true
         listener = try NWListener(using: parameters)
         let ready = DispatchSemaphore(value: 0)
@@ -72,14 +72,16 @@ final class InTestRelayClientSide: @unchecked Sendable {
     }
 
     private func accept(_ connection: NWConnection) {
+        // Clients arrive concurrently; the OPEN goes out under the lock that numbers the stream,
+        // because the connector refuses a stream ID lower than one it has seen, as the relay's own rule.
         let (streamID, tunnel) = lock.withLock { () -> (UInt32, RelayServerConnection?) in
             defer { nextID += 1 }
             clients[nextID] = connection
+            self.tunnel?.send(.open(streamID: nextID, TunnelHarness.open(sni: deviceHostname)))
             return (nextID, self.tunnel)
         }
         guard let tunnel else { return connection.cancel() }
         connection.start(queue: .global())
-        tunnel.send(.open(streamID: streamID, TunnelHarness.open(sni: deviceHostname)))
         read(connection, streamID: streamID, tunnel: tunnel)
     }
 
