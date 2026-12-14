@@ -92,6 +92,49 @@ final class ACMECertificateManagerTests: XCTestCase {
         XCTAssertEqual(state.nextAttempt, retry)
     }
 
+    func testAnOrderCutShortByAKillIsOnDiskAndHoldsTheNextOne() throws {
+        // Whole seconds, as the state file keeps them.
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        // What a serve killed between sending the order and its answer leaves behind.
+        var state = ACMEState(directory: options.directoryURL, hostname: "k7q2m4xw3nbv5hty.relay.example")
+        state.attempts = [.init(at: now - 60, hostname: state.hostname, directory: options.directoryURL,
+                                outcome: .started)]
+        try state.save(to: directory + "/acme")
+        let transport = unreachable()
+        let restarted = try manager(transport, now: now)
+        restarted.tunnelChanged(up: true)
+        guard case .waiting(let until, "back-off") = restarted.pass() else { return XCTFail("the restart ordered") }
+        XCTAssertEqual(until, now - 60 + ACMEAttemptPolicy.firstBackoff)
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
+    func testTheAttemptIsRecordedBeforeTheOrderGoesOut() throws {
+        let now = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        let stateDirectory = directory + "/acme"
+        let seen = SeenOnDisk()
+        // The authority's first answer reads the state file: the attempt must already be there.
+        let transport = ScriptedACMETransport { _, _, _ in
+            seen.set(ACMEState.load(from: stateDirectory)?.attempts.map(\.outcome))
+            throw ACMEError.transport("scripted: connection refused")
+        }
+        let manager = try manager(transport, now: now)
+        manager.tunnelChanged(up: true)
+        _ = manager.pass()
+        XCTAssertEqual(seen.outcomes, [.started])
+        XCTAssertEqual(ACMEState.load(from: stateDirectory)?.attempts.map(\.outcome), [.failed], "settled, not added")
+    }
+
+    /// What the scripted authority saw in the state file, across its queue.
+    private final class SeenOnDisk: @unchecked Sendable {
+        // @unchecked Sendable: `value` is guarded by `lock`.
+        private let lock = NSLock()
+        private var value: [ACMEAttemptPolicy.Attempt.Outcome]?
+        func set(_ outcomes: [ACMEAttemptPolicy.Attempt.Outcome]?) {
+            lock.withLock { if value == nil { value = outcomes } }
+        }
+        var outcomes: [ACMEAttemptPolicy.Attempt.Outcome]? { lock.withLock { value } }
+    }
+
     func testAValidCertificateIsLeftAloneUntilTwoThirdsOfItsLife() throws {
         let files = try TLSTestCertificates()
         defer { files.remove() }

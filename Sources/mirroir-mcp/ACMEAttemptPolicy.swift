@@ -31,6 +31,10 @@ enum ACMEAttemptPolicy {
             case failedValidation
             /// Any other failure: no answer, a refusal, a timeout.
             case failed
+            /// Recorded before the order goes out and settled after it. One still `started` when the
+            /// history is read was cut short (a crash, a kill, launchd restarting serve): it may have
+            /// failed a validation or been issued, so it counts as both, and as a failure in a row.
+            case started
         }
 
         let at: Date
@@ -58,11 +62,15 @@ enum ACMEAttemptPolicy {
             if date > now, date > (earliest ?? .distantPast) { earliest = date }
         }
 
-        let failedLastHour = mine.filter { $0.outcome == .failedValidation && now.timeIntervalSince($0.at) < hour }
+        let failedLastHour = mine.filter {
+            ($0.outcome == .failedValidation || $0.outcome == .started) && now.timeIntervalSince($0.at) < hour
+        }
         if failedLastHour.count >= failedValidationsPerHour, let oldest = failedLastHour.first {
             later(oldest.at + hour)
         }
-        let issuedLastWeek = mine.filter { $0.outcome == .issued && now.timeIntervalSince($0.at) < week }
+        let issuedLastWeek = mine.filter {
+            ($0.outcome == .issued || $0.outcome == .started) && now.timeIntervalSince($0.at) < week
+        }
         if issuedLastWeek.count >= certificatesPerWeek, let oldest = issuedLastWeek.first {
             later(oldest.at + week)
         }

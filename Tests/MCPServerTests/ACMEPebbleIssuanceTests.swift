@@ -52,8 +52,8 @@ final class ACMEPebbleIssuanceTests: XCTestCase {
         let hostname = Self.deviceHostname()
         let key = InMemoryDeviceKey()
         let control = InTestRelayControlSide(enrolled: key, deviceHostname: hostname)
-        // Pebble's resolver answers *.localhost with ::1 and 127.0.0.1, so the relay's client side takes both.
-        let clientSide = try InTestRelayClientSide(deviceHostname: hostname, dualStack: true)
+        // Pebble's resolver answers *.localhost with ::1 first, so the relay's client side listens there.
+        let clientSide = try InTestRelayClientSide(deviceHostname: hostname, host: "::1")
         let relay = try RelayLoopbackServer { connection in
             clientSide.attach(connection)
             connection.onFrame = { frame, connection in
@@ -169,6 +169,32 @@ final class ACMEPebbleIssuanceTests: XCTestCase {
         XCTAssertNotNil(facts.state?.lastIssuedAt)
         XCTAssertNotNil(facts.state?.nextRenewal)
         XCTAssertEqual(facts.state?.attempts.map(\.outcome), [.issued])
+
+        // Days later, past the renewal: a serve restarted then orders the replacement, naming the
+        // certificate it replaces (ARI's `replaces`), which Pebble checks against what it issued.
+        let later = notAfter - 3_600
+        let renewing = try ACMECertificateManager(
+            hostname: path.hostname,
+            options: .init(directoryURL: path.pebble.directoryURL.absoluteString, contact: "device@example.com",
+                           caFile: path.pebble.trustedCAFile),
+            certificatePath: certificatePath, keyPath: keyPath, stateDirectory: directory + "/acme",
+            transport: try ACMEURLSessionTransport(trustedCAFile: path.pebble.trustedCAFile),
+            responder: path.responder, now: { later }, log: { logged.add($0) })
+        renewing.tunnelChanged(up: true)
+        guard case .issued = renewing.pass() else {
+            return XCTFail("not renewed: \(logged.all)\nPebble log:\n\(path.pebble.log)")
+        }
+        XCTAssertTrue(logged.all.contains { $0.hasPrefix("renewal due for \(path.hostname)") }, "\(logged.all)")
+        let renewed = try TLSListener.loadServable(certificatePath: certificatePath, keyPath: keyPath,
+                                                   host: path.hostname)
+        let before = try XCTUnwrap(ACMECertificateID.parts(of: Array(SecCertificateCopyData(identity.leaf) as Data)))
+        let after = try XCTUnwrap(ACMECertificateID.parts(of: Array(SecCertificateCopyData(renewed.leaf) as Data)))
+        XCTAssertNotEqual(before.serial, after.serial, "the renewal installed a new certificate")
+        // The first attempt is past the week the history keeps, ninety days earlier on this clock.
+        let renewedState = ACMEState.load(from: directory + "/acme")
+        XCTAssertEqual(renewedState?.attempts.map(\.outcome), [.issued])
+        XCTAssertEqual(try XCTUnwrap(renewedState?.lastIssuedAt).timeIntervalSince(later), 0, accuracy: 0.001)
+        XCTAssertEqual(path.pebble.log.components(separatedBy: "Issued certificate serial").count - 1, 2)
     }
 
     func testTheTunnelComesFirstThenTheCertificateThenThePublicListener() throws {

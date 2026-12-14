@@ -71,6 +71,22 @@ final class ACMEPolicyTests: XCTestCase {
         XCTAssertNil(earliest(others))
     }
 
+    func testAnOrderCutShortCountsAgainstEveryLimit() throws {
+        // A serve killed mid-order left its attempt `started`: it backs off like a failure.
+        XCTAssertEqual(earliest([attempt(.started, ago: 60)]), now - 60 + Policy.firstBackoff)
+        // It may have failed a validation: three of them hold at least the hour (here the week
+        // holds longer, since each may also have been issued).
+        let validations = [attempt(.started, ago: 50 * 60), attempt(.issued, ago: 45 * 60),
+                           attempt(.started, ago: 40 * 60), attempt(.issued, ago: 35 * 60),
+                           attempt(.started, ago: 30 * 60), attempt(.issued, ago: 20 * 60)]
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(earliest(validations)), now - 50 * 60 + Policy.hour)
+        // It may have been issued: it counts toward the week's certificates.
+        let day: TimeInterval = 86_400
+        let week = [attempt(.issued, ago: 6 * day), attempt(.issued, ago: 5 * day), attempt(.issued, ago: 4 * day),
+                    attempt(.started, ago: 3 * day), attempt(.issued, ago: 2 * day)]
+        XCTAssertEqual(earliest(week), now - 6 * day + Policy.week)
+    }
+
     func testPruningKeepsAWeekAndTheLastAttempt() {
         let old = attempt(.failed, ago: 8 * 86_400)
         let recent = attempt(.issued, ago: 100)

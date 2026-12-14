@@ -178,6 +178,9 @@ final class ACMECertificateManager: @unchecked Sendable {
     private func order(replacing replaces: String?, state: inout ACMEState, at current: Date) -> Outcome {
         let request = ACMEIssuance.Request(hostname: hostname, agreeToTerms: true, contact: options.contact,
                                            replaces: replaces)
+        // On disk before anything is sent: a serve cut short mid-order still finds it and backs off.
+        record(.started, in: &state, at: current)
+        save(state)
         do {
             let issued = try ACMEIssuance.run(request, client: client, responder: responder, session: session,
                                               now: current)
@@ -215,8 +218,16 @@ final class ACMECertificateManager: @unchecked Sendable {
         return ACMERenewalSchedule.renewalDate(notBefore: notBefore, notAfter: notAfter, window: window)
     }
 
+    /// Add the attempt made at `date`, or settle the `started` one recorded for it.
     private func record(_ outcome: ACMEAttemptPolicy.Attempt.Outcome, in state: inout ACMEState, at date: Date) {
-        state.attempts.append(.init(at: date, hostname: hostname, directory: options.directoryURL, outcome: outcome))
+        let attempt = ACMEAttemptPolicy.Attempt(at: date, hostname: hostname, directory: options.directoryURL,
+                                                outcome: outcome)
+        if outcome != .started, let last = state.attempts.last, last.outcome == .started, last.at == date,
+           last.hostname == hostname, last.directory == options.directoryURL {
+            state.attempts[state.attempts.count - 1] = attempt
+        } else {
+            state.attempts.append(attempt)
+        }
         state.attempts = ACMEAttemptPolicy.pruned(state.attempts, now: date)
     }
 

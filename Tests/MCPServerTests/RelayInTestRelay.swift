@@ -43,12 +43,12 @@ final class InTestRelayClientSide: @unchecked Sendable {
     /// The name every stream's OPEN carries.
     private let deviceHostname: String
 
-    /// - Parameter dualStack: Listen on every local address, `::1` and `127.0.0.1` alike, for a
-    ///   client that resolves `*.localhost` to both, as Pebble's validator does; otherwise `127.0.0.1` only.
-    init(deviceHostname: String = TestRelay.deviceHostname, dualStack: Bool = false) throws {
+    /// - Parameter host: The loopback address clients dial: `::1` for a client that resolves
+    ///   `*.localhost` to IPv6 first, as Pebble's validator does.
+    init(deviceHostname: String = TestRelay.deviceHostname, host: String = LoopbackListener.host) throws {
         self.deviceHostname = deviceHostname
-        let parameters = dualStack ? NWParameters.tcp : LoopbackListener.parameters(port: 0)
-        // Dual stack binds the wildcard address; only local peers are accepted either way.
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: NWEndpoint.Host(host), port: .any)
         parameters.acceptLocalOnly = true
         listener = try NWListener(using: parameters)
         let ready = DispatchSemaphore(value: 0)
