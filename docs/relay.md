@@ -2,14 +2,16 @@
 
 [Public mode](public-mode.md) needs an inbound port on your Mac: a public IPv4 address and a port forward. A relay removes that need. Your Mac dials out to the relay and holds one connection to it; the relay sends each client that asks for your Mac's hostname down that connection.
 
-The relay forwards TLS as it is. The certificate and its private key, the OAuth sign-in, the approval of each application and the phone's screen stay on your Mac, and the relay sees only encrypted bytes and the hostname a client asked for. Everything [public mode](public-mode.md) says about OAuth, approval and `permissions.json` applies unchanged.
+The relay forwards TLS as it is. The certificate and its private key, the OAuth sign-in, the approval of each application and the phone's screen stay on your Mac, and the relay sees encrypted bytes, the hostname a client asked for, and which connections signed in ([What to know](#what-to-know)). Everything [public mode](public-mode.md) says about OAuth, approval and `permissions.json` applies unchanged.
 
-**Status: the Mac side is built and unit-tested against the relay's wire specification. On macOS 27 the tunnel has run against a relay on the internet: enrolment with a token, an OAuth token, and MCP calls that read, opened an app and tapped on a real iPhone, approved with the owner key that this version no longer has. Pairing with an account is tested against a scripted relay only, and approval (the Mac shows a code, the browser that asked types it) by unit tests only; neither has run against a relay, a real browser or claude.ai. The viewer through a relay, the launchd agent with `--relay` and macOS 26 have not been measured.**
+**No public relay runs today.** A hosted relay at relay.mirroir.dev opens as a free, invite-only beta in January 2027. Like any relay, it forwards each client's TLS connection as it is: the certificate and its key, the OAuth sign-in and the phone stay on your Mac, so the relay cannot read the traffic. This page covers the Mac side, which ships in mirroir-mcp.
+
+**Status: the Mac side is built and unit-tested against the relay's wire specification. On macOS 27 the tunnel has run against a relay on the internet: enrolment with a token, an OAuth token, and MCP calls that read, opened an app and tapped on a real iPhone, before approval moved to the Mac (it used an owner key, which this version no longer has). Pairing with an account is tested against a scripted relay only, and approval (the Mac shows a code, the browser that asked types it) by unit tests only; neither has run against a relay, a real browser or claude.ai. The viewer through a relay, the launchd agent with `--relay` and macOS 26 have not been measured.**
 
 ## What you need
 
 - A relay and its URL, and either an account on it or a one-time enrolment token from its operator.
-- A certificate on your Mac for the hostname the relay assigns you, in the same files public mode uses (`~/.mirroir-mcp/tls/`). The relay does not hold it and cannot issue it for you.
+- A certificate on your Mac for the hostname the relay assigns you, in the same files public mode uses (`~/.mirroir-mcp/tls/`). `serve --relay --acme-agree-tos` obtains and renews it by itself ([Certificate](#certificate)); otherwise you put it there. The relay never holds it or its key.
 - Nothing else: the device key is made in the Secure Enclave when the Mac has one, otherwise in software, and is kept in `~/.mirroir-mcp/relay/` in a file only you can read. With a Secure Enclave the file is useless on another Mac.
 
 ## Enrol
@@ -17,7 +19,7 @@ The relay forwards TLS as it is. The certificate and its private key, the OAuth 
 **With an account.**
 
 ```bash
-mirroir-mcp relay enroll --relay https://tunnel.relay.example
+mirroir-mcp relay enroll --relay https://relay.example
 ```
 
 The command shows an address on the relay, a code and a fingerprint. Open the address, sign in, type the code, and check that the page shows the same fingerprint. The command then shows the account the relay names and asks you to type `yes`. The relay supplies that name; your Mac cannot check it.
@@ -27,7 +29,7 @@ If the relay is busy the command waits and tries again; the code stays good. If 
 **With a token.**
 
 ```bash
-printf '%s' '<token>' | mirroir-mcp relay enroll --relay https://tunnel.relay.example --token-stdin
+printf '%s' '<token>' | mirroir-mcp relay enroll --relay https://relay.example --token-stdin
 ```
 
 The token can also come from `--token <token>` (it ends up in your shell history) or from the `MIRROIR_RELAY_TOKEN` environment variable. It is used once and is never written to disk or to a log.
@@ -38,7 +40,7 @@ Enrolling makes this Mac's device key, proves it to the relay, and prints the ho
 |---|---|
 | `--relay <url>` | The relay: `https`, a host and an optional port. |
 | `--token <token>` / `--token-stdin` | The one-time token, as an argument or on standard input. |
-| `--ca-file <path>` | PEM certificates trusted for a self-hosted relay's own certificate, beside the system roots. Remembered for `serve`. |
+| `--ca-file <path>` | PEM certificates trusted for the relay's own certificate when a private authority issued it, beside the system roots. Remembered for `serve`. |
 | `--new-key` | Enrol with a new device key. Needed after this Mac was revoked. The old key keeps working until the relay has accepted the new one, so an enrolment that fails changes nothing. |
 
 ## Serve
@@ -49,15 +51,45 @@ mirroir-mcp serve --relay --public-url https://<assigned hostname>
 
 `--relay` (or `"serveRelay": true` in `settings.json`) needs public mode, and the public URL's host must be the assigned hostname; `serve` refuses to start otherwise and says which one it expected. `--relay-ca-file <path>` (`relayCAFile`) overrides the CA file given at enrolment.
 
-`mirroir-mcp install-agent` takes `--relay` and `--relay-ca-file` too, beside the public mode flags, and writes them into the agent.
+`mirroir-mcp install-agent` takes `--relay`, `--relay-ca-file` and the `--acme-*` flags below too, beside the public mode flags, and writes them into the agent.
 
 Clients then use `https://<assigned hostname>/mcp` exactly as in public mode. The tunnel reconnects by itself, with a growing delay, and `~/.mirroir-mcp/debug.log` has one `relay` line each time it comes up, goes down or stops for good (a revoked device, a second Mac using the same key, a relay that speaks another protocol version). When the tunnel stops, `serve` keeps serving its other listeners.
 
 A relay certificate that does not validate (expired, unknown authority, wrong name) is the one cause with its own rule, the certificate back-off. A running `serve` sends nothing to that relay, tries again every 150 to 300 seconds for as long as it runs, and brings the tunnel up by itself once the certificate validates. The log, `relay status` and `doctor` say so once when it begins and once when it ends, not at every attempt. `relay enroll` does not wait: it fails at once with the certificate error. Only the relay's own certificate is in this rule: a reset, a timeout, a relay that asks this Mac for a client certificate or rejects one, or any other TLS failure gets the ordinary growing delay.
 
+## Certificate
+
+```bash
+mirroir-mcp serve --relay --acme-agree-tos --public-url https://<assigned hostname>
+```
+
+With `--acme-agree-tos`, `serve` gets the certificate for the assigned hostname from an ACME authority, Let's Encrypt by default, and renews it. Its key is made on the Mac and never leaves it. The authority checks that the name is yours with the `tls-alpn-01` challenge: it opens TLS to the hostname on port 443, through the relay, asking for the `acme-tls/1` protocol. The tunnel sends such a connection to a challenge listener on loopback only while an order is waiting for that check; at any other time it is refused. Every other connection goes to the public listener as before.
+
+**What you agree to.** `--acme-agree-tos` (`"acmeAgreeTOS": true`) means you accept the terms of service the authority's directory names in its `meta.termsOfService`; for Let's Encrypt, its Subscriber Agreement at <https://letsencrypt.org/repository/>. `serve` creates the ACME account with that agreement; without the flag it orders nothing, and the `--acme-*` options alone are refused. An authority that needs an external account binding is not supported.
+
+**In order.** `serve` brings the tunnel up first, since the authority's check comes through it. With no servable certificate yet, the public listener waits; it starts once the certificate is written. A certificate that is already there and valid is served at once. Files are written whole, key first, both mode 0600, in `--tls-cert` and `--tls-key`; the listener's file watcher picks up a renewed one.
+
+**Renewal.** If the directory offers ACME Renewal Information (RFC 9773), `serve` renews at a random time inside the window the authority suggests; otherwise at two thirds of the certificate's lifetime. It checks at least every 12 hours.
+
+**Limits.** Let's Encrypt allows 5 failed validations per name per hour and 5 certificates per exact set of names per week. `serve` stays under both: at most 3 failed validations per hour and 4 certificates per week for a name, and after a failure it waits 15 minutes, doubling up to 24 hours, before the next order. That history is kept in `~/.mirroir-mcp/acme/state.json`, so a restart, or launchd restarting the agent, does not reset it. It never orders in a loop.
+
+**What it logs.** One line in `~/.mirroir-mcp/debug.log` per step: ordered, validated, issued and installed, renewal due, backing off. Never a key, a token, a nonce or a key authorization. `relay status` and `doctor` show the certificate: missing or its expiry, the next renewal, the last ACME error and when the next order may go out.
+
+| Option | Setting | Does |
+|---|---|---|
+| `--acme-agree-tos` | `acmeAgreeTOS` | Accept the authority's terms and turn issuance on. Needs `--relay`. |
+| `--acme-directory <url>` | `acmeDirectoryURL` | The ACME directory, `https` only. Default Let's Encrypt production; Let's Encrypt staging or a test authority such as Pebble for trials. |
+| `--acme-email <address>` | `acmeContactEmail` | An address the authority may write to about the account. Default none. |
+| `--acme-ca-file <path>` | `acmeCAFile` | PEM certificates trusted for the directory's own certificate, beside the system roots, for a test authority. |
+
+The account key is a P-256 key in `~/.mirroir-mcp/acme/<authority>/account.key`, mode 0600, one per directory URL. `uninstall-mirroir.sh` removes `~/.mirroir-mcp/acme/`.
+
+**Status: tested against Pebble, a test ACME authority, which validated the challenge through a relay tunnel on loopback and issued. It has not run against Let's Encrypt, through a relay on the internet, under the launchd agent, or on macOS 26.**
+
 ## What to know
 
 - **Each client keeps its own address.** The tunnel tells the public listener which address the relay saw for each client, so the per-address limits and the log count relayed clients one by one. Only the tunnel can do that: the same claim from any other connection is a refused connection.
+- **The relay learns which connections signed in.** When a request on a relayed connection carries a valid OAuth access token, `serve` tells the relay so, once per connection. It never sends the token.
 - **The public listener still binds every interface**, on `--public-port`. A relay makes the inbound port unnecessary; your firewall or router decides whether it is reachable.
 - **The connection to the relay is TLS 1.3**, checked against the system roots (and `--ca-file`). There is no option to skip that check. A certificate that fails it gets no HELLO, no token and no key material.
 - **To remove it:** delete `~/.mirroir-mcp/relay/` and revoke the device on the relay's site, or ask its operator. `uninstall-mirroir.sh` removes the directory too.

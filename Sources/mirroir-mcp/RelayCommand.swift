@@ -47,7 +47,7 @@ enum RelayCommand {
     struct Enrol: Equatable {
         let endpoint: RelayEndpoint
         let token: TokenSource
-        /// A PEM file of CA certificates for a self-hosted relay's certificate.
+        /// A PEM file of CA certificates for a relay whose certificate a private authority issued.
         let caFile: String?
         /// Enrol with a new device key, which replaces the old one once the relay has accepted it.
         let newKey: Bool
@@ -96,6 +96,10 @@ enum RelayCommand {
         var dialer: (String?) throws -> any RelayTransportDialing = { try RelayWebSocketDialer(trustedCAFile: $0) }
         var scheduler: any RelayScheduling = RelaySystemScheduler()
         var now: () -> Date = { Date() }
+        /// The public listener's certificate, which status reports for the assigned hostname.
+        var certificatePath: String = EnvConfig.serveTLSCertificate
+        /// Where serve's ACME manager keeps its state.
+        var acmeDirectory: String = ACMEStore.defaultDirectory
         /// Opens the pairing requests' connection to a relay, with the CA file given.
         var pairingExchange: (RelayEndpoint, String?) throws -> any RelayPairingExchanging = {
             try RelayPairingHTTPClient(endpoint: $0, trustedCAFile: $1)
@@ -126,7 +130,7 @@ enum RelayCommand {
         certificate, the OAuth sign-in and the phone stay on this Mac.
 
           enroll \(relayOption) <url>   Enrol this Mac with the relay at <url>, e.g.
-                                https://tunnel.relay.example: by pairing with your account
+                                https://relay.example: by pairing with your account
                                 there, or with a one-time token from its operator. With no
                                 token it shows an address, a code and a fingerprint, and
                                 waits for you to approve them on the relay's site. Makes
@@ -135,8 +139,8 @@ enum RelayCommand {
                                 \(RelayEnrolmentStore.defaultDirectory).
               \(tokenOption) <token>   The token. It ends up in your shell history; prefer:
               \(tokenStdinOption)     Read the token from standard input, or set \(tokenVariable).
-              \(caFileOption) <path>   PEM certificates trusted for a self-hosted relay's own
-                                certificate, beside the system roots.
+              \(caFileOption) <path>   PEM certificates trusted for a relay whose certificate a
+                                private authority issued, beside the system roots.
               \(newKeyOption)         Enrol with a new device key: needed after this Mac was
                                 revoked. The old key is kept until the relay has accepted
                                 the new one.
@@ -331,6 +335,11 @@ enum RelayCommand {
             lines.append("The device key is not the one that enrolled: enrol again.")
         }
         lines.append(RelayTunnelState.statusLine(in: environment.directory, now: environment.now()))
+        let facts = RelayCertificateReport.facts(certificatePath: environment.certificatePath,
+                                                 hostname: enrolment.deviceHostname,
+                                                 stateDirectory: environment.acmeDirectory, now: environment.now())
+        lines += RelayCertificateReport.lines(facts, certificatePath: environment.certificatePath,
+                                              hostname: enrolment.deviceHostname, now: environment.now())
         return lines.joined(separator: "\n")
     }
 }
