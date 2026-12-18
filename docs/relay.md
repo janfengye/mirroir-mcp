@@ -4,15 +4,15 @@
 
 The relay forwards TLS as it is. The certificate and its private key, the OAuth sign-in, the approval of each application and the phone's screen stay on your Mac, and the relay sees encrypted bytes, the hostname a client asked for, and which connections signed in ([What to know](#what-to-know)). Everything [public mode](public-mode.md) says about OAuth, approval and `permissions.json` applies unchanged.
 
-**No public relay runs today.** A hosted relay at relay.mirroir.dev opens as a free, invite-only beta in January 2027. Like any relay, it forwards each client's TLS connection as it is: the certificate and its key, the OAuth sign-in and the phone stay on your Mac, so the relay cannot read the traffic. This page covers the Mac side, which ships in mirroir-mcp.
+A hosted relay runs at relay.mirroir.dev as a free, invite-only beta. Like any relay, it forwards each client's TLS connection as it is: the certificate and its key, the OAuth sign-in and the phone stay on your Mac, so the relay cannot read the traffic. This page covers the Mac side, which ships in mirroir-mcp.
 
-**Status: the Mac side is built and unit-tested against the relay's wire specification. On macOS 27 the tunnel has run against a relay on the internet: enrolment with a token, an OAuth token, and MCP calls that read, opened an app and tapped on a real iPhone, before approval moved to the Mac (it used an owner key, which this version no longer has). Pairing with an account is tested against a scripted relay only, and approval (the Mac shows a code, the browser that asked types it) by unit tests only; neither has run against a relay, a real browser or claude.ai. The viewer through a relay, the launchd agent with `--relay` and macOS 26 have not been measured.**
+**Status: the Mac side is built and unit-tested against the relay's wire specification. On macOS 27 the tunnel has run against a relay on the internet: enrolment with a token, an OAuth token, and MCP calls that read, opened an app and tapped on a real iPhone, before approval moved to the Mac (it used an owner key, which this version no longer has). Pairing with an account has run once against relay.mirroir.dev, on macOS 27 (2026-12-16). Approval (the Mac shows a code, the browser that asked types it) is tested by unit tests only; it has not run against a relay, a real browser or claude.ai. The viewer through a relay, the launchd agent with `--relay` and macOS 26 have not been measured.**
 
 ## What you need
 
-- A relay and its URL, and either an account on it or a one-time enrolment token from its operator.
+- A relay and its URL, and either an account on it or a one-time enrolment token from its operator. An account holds a limited number of Macs (10 unless the operator sets another); past it, enrolment is refused. Revoke a Mac to free a place.
 - A certificate on your Mac for the hostname the relay assigns you, in the same files public mode uses (`~/.mirroir-mcp/tls/`). `serve --relay --acme-agree-tos` obtains and renews it by itself ([Certificate](#certificate)); otherwise you put it there. The relay never holds it or its key.
-- Nothing else: the device key is made in the Secure Enclave when the Mac has one, otherwise in software, and is kept in `~/.mirroir-mcp/relay/` in a file only you can read. With a Secure Enclave the file is useless on another Mac.
+- Nothing else: the device key is made in the Secure Enclave and never leaves it. `~/.mirroir-mcp/relay/` keeps a file only you can read, which is useless on another Mac. Pairing needs a Mac with Apple silicon or a T2 chip, the same Macs iPhone Mirroring needs. A Mac paired by an earlier version with a key in a file keeps working; `doctor` and `relay status` ask it to pair again with `--new-key`.
 
 ## Enrol
 
@@ -22,7 +22,7 @@ The relay forwards TLS as it is. The certificate and its private key, the OAuth 
 mirroir-mcp relay enroll --relay https://relay.example
 ```
 
-The command shows an address on the relay, a code and a fingerprint. Open the address, sign in, type the code, and check that the page shows the same fingerprint. The command then shows the account the relay names and asks you to type `yes`. The relay supplies that name; your Mac cannot check it.
+The command shows an address on the relay, a code and a fingerprint. Open the address, sign in, type the code, and check that the page shows the same fingerprint. Without an invitation, your first sign-in asks for access, and the page says you are on the list. Once the operator approves, sign in again within 30 days. The command then shows the account the relay names and asks you to type `yes`. The relay supplies that name; your Mac cannot check it.
 
 If the relay is busy the command waits and tries again; the code stays good. If the Mac sleeps meanwhile the code may run out: run the command again. The command opens no link, and shows nothing if the address is not on the relay you named. It needs a terminal and a relay on port 443. A Mac that is already enrolled does not pair again. A relay without accounts says so: use a token.
 
@@ -40,7 +40,7 @@ Enrolling makes this Mac's device key, proves it to the relay, and prints the ho
 |---|---|
 | `--relay <url>` | The relay: `https`, a host and an optional port. |
 | `--token <token>` / `--token-stdin` | The one-time token, as an argument or on standard input. |
-| `--ca-file <path>` | PEM certificates trusted for the relay's own certificate when a private authority issued it, beside the system roots. Remembered for `serve`. |
+| `--ca-file <path>` | PEM certificates trusted for the relay's own certificate when a private authority issued it, instead of the system roots. The file must be yours or root's, writable by nobody else, and not a symlink. Remembered for `serve`. |
 | `--new-key` | Enrol with a new device key. Needed after this Mac was revoked. The old key keeps working until the relay has accepted the new one, so an enrolment that fails changes nothing. |
 
 ## Serve
@@ -80,9 +80,9 @@ With `--acme-agree-tos`, `serve` gets the certificate for the assigned hostname 
 | `--acme-agree-tos` | `acmeAgreeTOS` | Accept the authority's terms and turn issuance on. Needs `--relay`. |
 | `--acme-directory <url>` | `acmeDirectoryURL` | The ACME directory, `https` only. Default Let's Encrypt production; Let's Encrypt staging or a test authority such as Pebble for trials. |
 | `--acme-email <address>` | `acmeContactEmail` | An address the authority may write to about the account. Default none. |
-| `--acme-ca-file <path>` | `acmeCAFile` | PEM certificates trusted for the directory's own certificate, beside the system roots, for a test authority. |
+| `--acme-ca-file <path>` | `acmeCAFile` | PEM certificates trusted for the directory's own certificate, instead of the system roots, for a test authority. |
 
-The account key is a P-256 key in `~/.mirroir-mcp/acme/<authority>/account.key`, mode 0600, one per directory URL. `uninstall-mirroir.sh` removes `~/.mirroir-mcp/acme/`.
+The account key is a P-256 key in the Secure Enclave, one per directory URL; `~/.mirroir-mcp/acme/<authority>/account.enclave-key` (mode 0600) holds a blob only this Mac can use. An account key an earlier version kept in `account.key` is replaced by itself: serve makes a new key, registers a new account with it, and removes the old file once the authority has accepted the account. The certificate's own key stays a 0600 file beside the certificate, and a new one is made at each renewal. `uninstall-mirroir.sh` removes `~/.mirroir-mcp/acme/`.
 
 **Status: tested against Pebble, a test ACME authority, which validated the challenge through a relay tunnel on loopback and issued. It has not run against Let's Encrypt, through a relay on the internet, under the launchd agent, or on macOS 26.**
 
@@ -91,6 +91,6 @@ The account key is a P-256 key in `~/.mirroir-mcp/acme/<authority>/account.key`,
 - **Each client keeps its own address.** The tunnel tells the public listener which address the relay saw for each client, so the per-address limits and the log count relayed clients one by one. Only the tunnel can do that: the same claim from any other connection is a refused connection.
 - **The relay learns which connections signed in.** When a request on a relayed connection carries a valid OAuth access token, `serve` tells the relay so, once per connection. It never sends the token.
 - **The public listener still binds every interface**, on `--public-port`. A relay makes the inbound port unnecessary; your firewall or router decides whether it is reachable.
-- **The connection to the relay is TLS 1.3**, checked against the system roots (and `--ca-file`). There is no option to skip that check. A certificate that fails it gets no HELLO, no token and no key material.
+- **The connection to the relay is TLS 1.3**, checked against the system roots, or against the `--ca-file` alone when one is given. There is no option to skip that check. A certificate that fails it gets no HELLO, no token and no key material.
 - **One machine holds the tunnel.** When another machine attaches with this Mac's device key, the relay gives it the tunnel and this Mac stops: macOS shows a notification at once, the log and `mirroir-mcp doctor` say so, and serve does not reconnect. If it was another serve of yours, stop it and start serve again. If not, the key may be stolen: revoke this Mac on the relay's Devices page and enrol again with `--new-key`.
 - **To remove it:** delete `~/.mirroir-mcp/relay/` and revoke the device on the relay's site, or ask its operator. `uninstall-mirroir.sh` removes the directory too.
