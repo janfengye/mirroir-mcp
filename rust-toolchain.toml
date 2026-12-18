@@ -1,0 +1,7 @@
+# ABOUTME: Pins the Cargo workspace (crates/) to the Async-IO toolchain (.asyncio/cargo/rust-toolchain.toml)
+# ABOUTME: so rustup selects it automatically; validate.sh fails this copy when it drifts from the pin.
+
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

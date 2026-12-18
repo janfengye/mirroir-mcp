@@ -1503,6 +1503,11 @@ footer p {
   fill: var(--color-text);
 }
 
+#relay > .hero-cta {
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
 .relay-lede {
   font-size: 1.15rem;
   color: var(--color-text);

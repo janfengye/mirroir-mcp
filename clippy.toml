@@ -1,0 +1,17 @@
+# ABOUTME: Clippy configuration for the Cargo workspace (crates/): the Async-IO shared settings (.asyncio/cargo/clippy.toml)
+# ABOUTME: merged with the runner's stricter rules — anyhow::Context banned, no unwrap/expect/panic in tests.
+
+# From the shared file: a function past this cognitive complexity fails clippy.
+cognitive-complexity-threshold = 25
+
+# The shared file's allow-unwrap-in-tests, allow-expect-in-tests and allow-panic-in-tests
+# are deliberately absent: runner tests return Result and propagate with `?`, so the
+# unwrap/expect/panic lints hold in test code too. Never weaker than the shared file
+# elsewhere.
+
+# Disallow anyhow::Context trait methods - use structured RunnerError variants instead
+# These methods create untyped errors that bypass our structured error handling
+disallowed-methods = [
+    { path = "anyhow::Context::context", reason = "Use structured RunnerError variants instead of .context()" },
+    { path = "anyhow::Context::with_context", reason = "Use structured RunnerError variants instead of .with_context()" },
+]

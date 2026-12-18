@@ -1,0 +1,67 @@
+# ABOUTME: Security and dependency validation configuration for cargo-deny.
+# ABOUTME: Advisories, license allowlist, dependency bans, registry sources.
+
+# Merged with the Async-IO canonical .asyncio/cargo/deny.toml and stricter on every key it
+# shares: version 2 advisories deny every vulnerability and unmaintained crate, a
+# wildcard path is refused, and no git source is allowed (the canonical allows
+# Async-IO/*, which the runner does not use). The license list is the runner's own:
+# adding a canonical license the runner does not need would only weaken it.
+
+# ============================================================================
+# Advisory Database — Security Vulnerability Scanning
+# ============================================================================
+[advisories]
+version = 2
+ignore = []
+yanked = "warn"
+
+# ============================================================================
+# License Validation — Only Approved Open Source Licenses
+# ============================================================================
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+    "ISC",
+    "CDLA-Permissive-2.0",
+    "BSD-3-Clause",
+    "MPL-2.0",
+    "Zlib",
+    "CC0-1.0",
+    "MIT-0",
+    "Apache-2.0 WITH LLVM-exception",
+    "0BSD",
+]
+confidence-threshold = 0.93
+exceptions = []
+
+# ============================================================================
+# Dependency Bans — Prevent Problematic Dependencies
+# ============================================================================
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+allow-wildcard-paths = false
+allow = []
+# TLS is rustls on the ring provider. These would bring a second crypto stack, with C and
+# CMake in the build, so a dependency that pulls one in fails here before it lands.
+deny = [
+    { crate = "aws-lc-rs" },
+    { crate = "aws-lc-sys" },
+    { crate = "openssl-sys" },
+]
+skip = []
+skip-tree = []
+
+# ============================================================================
+# Source Validation — Only Trusted Registries
+# ============================================================================
+[sources]
+unknown-git = "deny"
+unknown-registry = "deny"
+allow-git = []
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
