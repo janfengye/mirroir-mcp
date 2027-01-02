@@ -64,7 +64,7 @@ Other clients (Claude Desktop, OpenClaw, Hermes Agent, VS Code): [Install](docs/
 
 ## The Mac app
 
-In your menu bar, without the Terminal. mirroir runs on your Mac, with no account:
+In your menu bar, without the Terminal. mirroir runs on your Mac:
 
 - **Connect in one click:** Claude Code, Claude and Codex, on the same Mac.
 - **Choose what they may do:** look at the screen only, or look, tap and type.
@@ -136,7 +136,7 @@ See [Security](docs/security.md) and [SECURITY.md](SECURITY.md).
 
 ## Relay (optional)
 
-mirroir needs no relay. To reach your iPhone from anywhere without opening a port, there will be one: relay.mirroir.dev, a free beta by invitation, opening in January 2027. It passes on encrypted traffic it cannot read, and each app waits for your approval on the Mac. [How it works](docs/relay.md) · [About the relay](https://mirroir.dev/relay/)
+mirroir needs no relay. To reach your iPhone from anywhere without opening a port, there is one: [relay.mirroir.dev](https://relay.mirroir.dev/), a free beta. You can sign in now to join the waitlist; it opens by invitation in January 2027. It passes on encrypted traffic it cannot read, and each app waits for your approval on the Mac. [How it works](docs/relay.md) · [About the relay](https://mirroir.dev/relay/)
 
 ## Documentation
 
